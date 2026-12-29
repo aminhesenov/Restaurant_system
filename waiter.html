@@ -16,6 +16,7 @@ button{cursor:pointer}button:disabled{opacity:.45;cursor:default}
 </style>
 </head>
 <body>
+<a href="index.html">← Ana səhifə</a>
 <h2>Ofisiant Ekranı</h2>
 <input id="name" class="wide" placeholder="Adınız">
 <div id="tables" class="grid"></div>
@@ -54,10 +55,12 @@ function change(fn) {
     render();
 }
 function add(p) {
+    const name = $('name').value.trim();
+    if (!name) { alert('Əvvəlcə adınızı yazın.'); $('name').focus(); return; }
     change(t => {
         const o = t.orders.find(x => x.productId === p.id);
-        if (o) o.quantity++;
-        else t.orders.push({ productId: p.id, name: p.name, price: p.price, quantity: 1 });
+        if (o) { o.quantity++; o.waiters = [...new Set([...(o.waiters || []), name])]; }
+        else t.orders.push({ productId: p.id, name: p.name, price: p.price, quantity: 1, waiters: [name] });
     });
 }
 // Ofisiant yalnız göndərilməmiş yeməyi silə bilər
@@ -76,7 +79,7 @@ function render() {
         return el('button', label, () => { selected = t.id; $('note').value = ''; render(); },
             (t.status === 'occupied' ? 'busy ' : '') + (t.id === selected ? 'sel' : ''));
     }));
-    if (!tables.length) $('tables').textContent = 'Əvvəlcə bu brauzerdə admin səhifəsini açın.';
+    if (!tables.length) $('tables').textContent = 'Əvvəlcə bu brauzerdə Administrator kimi daxil olun.';
     const table = tables.find(t => t.id === selected);
     $('panel').hidden = !table;
     if (!table) return;
