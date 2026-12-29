@@ -5,12 +5,13 @@
 <div id="auth" class="card"><h2>Ofisiant girişi</h2><div class="bar"><input id="first" placeholder="Ad"><input id="last" placeholder="Soyad"><button class="main" onclick="loginStaff('waiter')">Daxil ol</button></div></div>
 <div id="app" hidden>
  <div class="bar"><b id="who"></b><button onclick="logout('waiter')">Çıxış</button></div>
+ <div id="ready"></div>
  <div id="tables" class="grid"></div>
  <div id="panel" class="panel"><div><div id="cats" class="bar"></div><input id="search" placeholder="Yemək axtar..." oninput="render()"><p></p><div id="menu" class="grid"></div></div>
   <div id="side">
   <div id="order" class="card"></div><div class="bar"><input id="note" placeholder="Aşpaza qeyd"><button class="main" onclick="send()">Mətbəxə göndər 🍳</button></div></div></div>
 </div>
-<script src="common.js"></script>
+<script src="common.js?v=3"></script>
 <script>
 let selected, cat = 'all';
 function change(fn) {
@@ -48,6 +49,8 @@ function render() {
   if (!w) return;
   $('who').textContent = fullName(w);
   notifyReady(fullName(w));
+  // Hazır yeməklər masa seçmədən yuxarıda görünür
+  $('ready').innerHTML = load('kitchen_orders').filter(k => k.status === 'ready').map(k => `<div class="card ready row"><span><b>${esc(k.tableName)}</b> · ${k.items.map(i => esc(i.name) + ' x ' + i.quantity).join(', ')}</span><button class="main" onclick="serve(${k.id})">Masaya verdim 🍽️</button></div>`).join('');
   const tables = load('tables'), t = tables.find(x => x.id === selected);
   $('tables').innerHTML = tables.map(x => `<button class="card ${x.id === selected ? 'on' : status(x) === '✔️ Hazırdır' ? 'ready' : x.orders.length ? 'busy' : ''}" onclick="pick(${x.id})">${esc(x.number)}<br><small>${status(x)}</small></button>`).join('');
   $('panel').hidden = !t;
