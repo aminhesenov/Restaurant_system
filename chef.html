@@ -2,7 +2,7 @@
 <html lang="az"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="app.css">
 <title>Aşpaz</title></head><body>
 <a href="index.html">← Ana səhifə</a>
-<div id="auth" class="card"><h2>Aşpaz girişi</h2><div class="bar"><input id="first" placeholder="Ad"><input id="last" placeholder="Soyad"><button class="main" onclick="loginStaff('cook')">Daxil ol</button></div></div>
+<div id="auth" class="card"><h2>Aşpaz girişi</h2><div class="bar"><input id="first" placeholder="Ad"><input id="last" placeholder="Soyad"><button class="main" onclick="loginStaff('cook')">Daxil ol</button><label><input id="remember" type="checkbox"> Yadda saxla</label></div><div id="quick" class="bar"></div></div>
 <div id="app" hidden><div class="bar"><h2 id="who"></h2><button onclick="logout('cook')">Çıxış</button></div><div id="orders" class="grid"></div></div>
 <script src="common.js"></script>
 <script>
@@ -10,7 +10,7 @@ function done(id) { const list = load('kitchen_orders'), k = list.find(x => x.id
 function render() {
   const c = me('cook');
   $('auth').hidden = !!c; $('app').hidden = !c;
-  if (!c) return;
+  if (!c) { $('quick').innerHTML = quickHtml('cook'); return; }
   $('who').textContent = fullName(c);
   // Heç bir aşpaza aid olmayan kateqoriya hamıya görünür ki, sifariş itməsin
   const covered = staff('cook').flatMap(p => p.cats);

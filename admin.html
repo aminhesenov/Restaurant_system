@@ -3,7 +3,7 @@
 <title>Administrator</title></head><body>
 <div id="auth" class="card">
  <h2 id="authTitle"></h2>
- <div class="bar"><input id="user" placeholder="İstifadəçi adı"><input id="pin" type="password" placeholder="PIN (4-8 rəqəm)"><button class="main" onclick="enter()">Daxil ol</button></div>
+ <div class="bar"><input id="user" placeholder="İstifadəçi adı"><input id="pin" type="password" placeholder="PIN (4-8 rəqəm)"><button class="main" onclick="enter()">Daxil ol</button><label><input id="remember" type="checkbox"> Yadda saxla</label></div>
  <a href="index.html">Ana səhifə</a>
 </div>
 <div id="app" hidden>
@@ -33,7 +33,7 @@ async function enter() {
   if (!valid(u, p)) return alert('Ad və 4-8 rəqəmli PIN yazın.');
   const h = await hash(u + ':' + p);
   if (saved && saved.hash !== h) return alert('Ad və ya PIN səhvdir.');
-  save('admin', { hash: h }); sessionStorage.setItem('rest_admin_ok', 1); $('pin').value = ''; render();
+  save('admin', { hash: h }); sessionStorage.setItem('rest_admin_ok', 1); $('remember').checked ? localStorage.setItem('rest_admin_remember', 1) : localStorage.removeItem('rest_admin_remember'); $('pin').value = ''; render();
 }
 async function changePin() {
   const u = $('newUser').value.trim(), p = $('newPin').value;
@@ -41,7 +41,7 @@ async function changePin() {
   if (!valid(u, p)) return alert('Yeni ad və 4-8 rəqəmli PIN yazın.');
   save('admin', { hash: await hash(u + ':' + p) }); ['oldUser', 'oldPin', 'newUser', 'newPin'].forEach(i => $(i).value = ''); alert('Parol dəyişdirildi.');
 }
-function exit() { sessionStorage.removeItem('rest_admin_ok'); render(); }
+function exit() { sessionStorage.removeItem('rest_admin_ok'); localStorage.removeItem('rest_admin_remember'); render(); }
 function show(i) { tab = i; render(); }
 function pick(id) { if (id !== selected) method = 'cash'; selected = id; render(); }
 function addTable() { const t = load('tables'), id = Math.max(0, ...t.map(x => x.id)) + 1; t.push({ id, number: 'Masa ' + id, orders: [] }); save('tables', t); render(); }
@@ -61,7 +61,7 @@ function change() {
 }
 function pay() {
   const tables = load('tables'), t = tables.find(x => x.id === selected), total = sum(t.orders), paid = method === 'card' || $('paid').value === '' ? total : Number($('paid').value);
-  if (status(t) !== '✔️ Hazırdır') return alert('Bütün yeməklər göndərilib hazır olmalıdır.');
+  if (!['✔️ Hazırdır', '🍽️ Masaya verildi'].includes(status(t))) return alert('Bütün yeməklər göndərilib hazır olmalıdır.');
   if (t.orders.some(o => o.quantity > (o.sent || 0))) return alert('Göndərilməmiş yemək var.');
   if (paid < total) return alert('Ödənilən məbləğ kifayət deyil.');
   const sale = { method: method === 'card' ? 'Kart' : 'Nağd', id: Date.now(), tableNumber: t.number, waiter: waitersOf(t), totalAmount: total, amountPaid: paid, date: new Date().toLocaleString('az-AZ'), items: t.orders };
@@ -119,7 +119,7 @@ function exportCsv() {
 }
 function resetSales() { if (confirm('Bütün satış tarixçəsi silinsin?')) { save('sales_archive', []); render(); } }
 function render() {
-  const ok = sessionStorage.getItem('rest_admin_ok');
+  const ok = sessionStorage.getItem('rest_admin_ok') || localStorage.getItem('rest_admin_remember');
   $('auth').hidden = !!ok; $('app').hidden = !ok;
   $('authTitle').textContent = load('admin', null) ? 'Administrator girişi' : 'İstifadəçi adı və PIN təyin edin';
   if (!ok) return;

@@ -15,7 +15,9 @@ const me = role => staff(role).find(p => p.id === Number(sessionStorage.getItem(
 function loginStaff(role) {
   const p = staff(role).find(p => low(p.first) === low($('first').value) && low(p.last) === low($('last').value));
   if (!p) return alert('Bu ad və soyad sistemdə yoxdur. Administratora müraciət edin.');
-  sessionStorage.setItem('rest_' + role, p.id); render();
+  sessionStorage.setItem('rest_' + role, p.id);
+  if ($('remember')) save('remember_' + role, [...load('remember_' + role).filter(id => id !== p.id), ...($('remember').checked ? [p.id] : [])]);
+  render();
 }
 function logout(role) { sessionStorage.removeItem('rest_' + role); render(); }
 // Yeni yeməklər kateqoriyaya görə ayrı sifarişlərə bölünür
@@ -42,10 +44,10 @@ function sendTicket(table, waiter, note) {
 function status(table) {
   if (!table.orders.length) return 'Boş';
   const k = load('kitchen_orders').filter(x => x.tableName === table.number);
-  const ready = k.filter(x => x.status === 'ready').length;
+  const ready = k.filter(x => x.status !== 'pending').length;
   if (k.length > ready) return ready ? `⏳ ${ready}/${k.length} hazır` : '⏳ Hazırlanır';
   if (table.orders.some(o => o.quantity > (o.sent || 0))) return '📝 Göndərilməyib';
-  return k.length ? '✔️ Hazırdır' : 'Boş';
+  return !k.length ? 'Boş' : k.every(x => x.status === 'served') ? '🍽️ Masaya verildi' : '✔️ Hazırdır';
 }
 async function hash(text) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -55,7 +57,7 @@ async function hash(text) {
 save('kitchen_orders', load('kitchen_orders').filter(k => load('tables').some(t => t.number === k.tableName && t.orders.length)));
 window.addEventListener('storage', () => render());
 
-const ticketsHtml = table => load('kitchen_orders').filter(k => k.tableName === table.number).map(k => `<div class="row"><span>${k.items.map(i => esc(i.name) + ' x ' + i.quantity).join(', ')}</span><b>${k.status === 'ready' ? '✔️ Hazır' : '⏳'}</b></div>`).join('');
+const ticketsHtml = (table, canServe) => load('kitchen_orders').filter(k => k.tableName === table.number).map(k => `<div class="row"><span>${k.items.map(i => esc(i.name) + ' x ' + i.quantity).join(', ')}</span>${k.status === 'served' ? `<b>🍽️ Verildi <small>${esc(k.servedBy)} ${esc(k.servedAt)}</small></b>` : k.status !== 'ready' ? '<b>⏳ Hazırlanır</b>' : canServe ? `<button class="main" onclick="serve(${k.id})">Masaya verdim</button>` : '<b>✔️ Hazır, verilməyib</b>'}</div>`).join('');
 // Aşpaz "Hazırdır" basanda bildiriş və səs
 let seen;
 function notifyReady(waiter) {
@@ -70,3 +72,9 @@ function notifyReady(waiter) {
   setTimeout(() => box.remove(), 8000);
   try { const a = new AudioContext(), o = a.createOscillator(); o.connect(a.destination); o.frequency.value = 880; o.start(); o.stop(a.currentTime + 0.2); } catch (e) {}
 }
+// Yadda saxlanan işçilər bir kliklə daxil olur
+function quickHtml(role) {
+  return staff(role).filter(p => load('remember_' + role).includes(p.id)).map(p => `<button class="main" onclick="quick('${role}', ${p.id})">${esc(fullName(p))}</button><button title="Unut" onclick="forget('${role}', ${p.id})">×</button>`).join('');
+}
+function quick(role, id) { sessionStorage.setItem('rest_' + role, id); render(); }
+function forget(role, id) { save('remember_' + role, load('remember_' + role).filter(x => x !== id)); render(); }
