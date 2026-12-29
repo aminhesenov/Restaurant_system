@@ -60,9 +60,10 @@ function change() {
   out.style.color = card ? '#2563eb' : diff < 0 ? '#dc2626' : '#16a34a';
 }
 function pay() {
-  const tables = load('tables'), t = tables.find(x => x.id === selected), total = sum(t.orders), paid = method === 'card' || $('paid').value === '' ? total : Number($('paid').value);
+  const tables = load('tables'), t = tables.find(x => x.id === selected), total = sum(t.orders), paid = method === 'card' ? total : Number($('paid').value);
   if (!['✔️ Hazırdır', '🍽️ Təhvil verildi'].includes(status(t))) return alert('Bütün yeməklər göndərilib hazır olmalıdır.');
   if (t.orders.some(o => o.quantity > (o.sent || 0))) return alert('Göndərilməmiş yemək var.');
+  if (method !== 'card' && $('paid').value === '') return alert('Ödənilən məbləği daxil edin.');
   if (paid < total) return alert('Ödənilən məbləğ kifayət deyil.');
   const sale = { method: method === 'card' ? 'Kart' : 'Nağd', id: Date.now(), tableNumber: t.number, waiter: waitersOf(t), totalAmount: total, amountPaid: paid, date: new Date().toLocaleString('az-AZ'), items: t.orders };
   save('sales_archive', [...load('sales_archive'), sale]);
