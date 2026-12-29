@@ -1,150 +1,115 @@
 <!DOCTYPE html>
-<html lang="az">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="css/bootstrap.min.css">
-    <link rel="stylesheet" href="css/site.css">
-    <title>Restoran İdarəetmə Sistemi (Tam Yaddaşlı)</title>
-<style>
-.left-section{flex:1.2;min-width:0}
-.order-section{flex:1;width:auto;min-width:0;min-height:0;overflow-y:auto}
-.menu-container{max-height:30vh;overflow-y:auto;flex-shrink:0}
-.order-items-list{flex:1 0 140px}
-.header-actions{display:flex;flex-wrap:wrap;gap:6px}
-@media(max-width:800px){body{display:block;height:auto}.section-header-row{display:block}}
-</style>
-</head>
-<body>
-
-
-    <div class="left-section">
-        <div>
-            <div class="section-header-row">
-                <h2 class="section-title">Masalar</h2>
-                <div class="header-actions">
-                    <a href="index.html" class="action-btn" style="text-decoration:none">Ana səhifə</a>
-                    <button class="action-btn" onclick="logoutAdmin()">Çıxış</button>
-                    <a href="waiter.html" target="_blank" class="action-btn" style="text-decoration:none;">Ofisiant Ekranı 🧑‍🍳</a>
-                    <a href="chef.html" target="_blank" style="background-color: #e67e22; color: white; padding: 5px; border-radius: 5px; text-decoration: none; font-weight: bold; float: right; margin-top: -5px;">
-                        Mətbəx Ekranını Aç 👨‍🍳
-                    </a>
-                    <button onclick="resetSalesArchive()" style="background-color: maroon; font-weight: bold; color: white; padding: 5px; border-radius: 5px;">Excel hesabatı sıfırla 🗑️</button>
-                    <button class="action-btn excel-report-btn" onclick="exportToExcel()" title="Excel hesabatını yüklə">Excel Hesabatı 📊</button>
-                    <button class="action-btn" onclick="addTable()" title="Masa Əlavə Et">+</button>
-                    <button class="action-btn" onclick="removeTable()" title="Sonuncu Masanı Sil">−</button>
-                    <button class="action-btn edit-menu-toggle-btn" id="toggleFormBtn" onclick="toggleMenuForm()">Menyunu redaktə et</button>
-                </div>
-            </div>
-            <div class="tables-grid" id="tablesGrid"></div>
-        </div>
-
-        <div class="add-product-form" id="addProductFormPanel">
-            <h3 class="section-title" id="formPanelTitle" style="font-size: 16px; margin-bottom: 12px; border-bottom: none; padding:0; color:#34495e;">Menyuya yeni yemək əlavə et</h3>
-            <input type="hidden" id="editProductId" value="">
-            <div class="form-group">
-                <input type="text" id="newProductName" class="form-control" placeholder="Yeməyin adı">
-                <input type="number" id="newProductPrice" class="form-control" placeholder="Qiymət (AZN)" min="0" step="0.1">
-            </div>
-            <div class="form-group">
-                <select id="newProductCategory" class="form-control">
-                    <option value="qazan">Qazan yeməkləri</option>
-                    <option value="manqal">Manqal yeməkləri</option>
-                    <option value="salat">Salatlar</option>
-                    <option value="sorba">Şorbalar</option>
-                    <option value="meyve">Fast food</option>
-                    <option value="ickiler">İçkilər</option>
-                </select>
-            </div>
-            <button class="action-btn" id="formSubmitBtn" style="width: 100%; padding: 10px;" onclick="saveProduct()">Menyuya Əlavə Et</button>
-        </div>
-    </div>
-
-    <div class="order-section">
-        <div class="order-header">
-            <h3 id="selectedTableTitle">Masa seçilməyib</h3>
-        </div>
-
-        <div class="search-container">
-            <input type="text" id="menuSearchInput" class="search-input" placeholder="Yemək adı ilə axtar..." oninput="handleSearchInput()">
-        </div>
-
-        <div class="category-tabs" id="categoryTabs">
-            <button class="category-tab active-tab" onclick="switchCategory('all')">Hamısı</button>
-            <button class="category-tab" onclick="switchCategory('qazan')">Qazan yeməkləri</button>
-            <button class="category-tab" onclick="switchCategory('manqal')">Manqal yeməkləri</button>
-            <button class="category-tab" onclick="switchCategory('salat')">Salatlar</button>
-            <button class="category-tab" onclick="switchCategory('sorba')">Şorbalar</button>
-            <button class="category-tab" onclick="switchCategory('meyve')">Fast food</button>
-            <button class="category-tab" onclick="switchCategory('ickiler')">İçkilər</button>
-        </div>
-
-        <div class="menu-container">
-            <div class="menu-grid" id="menuGrid"></div>
-        </div>
-
-        <div class="order-items-list" id="orderItemsList">
-            <p style="color: #95a5a6; text-align: center; margin-top: 50px;">Sifarişə başlamaq üçün masa seçin.</p>
-        </div>
-
-        <div class="order-footer">
-            <div id="paymentArea" style="display: none;" class="payment-calculation-box">
-                <div class="cash-row">
-                    <span style="font-weight: 600; color: #555;">Ödənilən Məbləğ:</span>
-                    <input type="number" class="cash-input" id="amountPaidInput" value="0" min="0" step="0.5" oninput="calculateChange()">
-                </div>
-                <div class="cash-row" style="font-weight: bold; color: #e74c3c; margin-top: 5px;">
-                    <span>Qaytarılacaq Qalıq:</span>
-                    <span id="changeAmount">0.00 AZN</span>
-                </div>
-            </div>
-
-            <div class="total-row">
-                <span>Cəmi:</span>
-                <span id="totalAmount">0.00 AZN</span>
-            </div>
-
-            <div class="footer-buttons-group">
-                <button class="receipt-trigger-btn" id="kitchenBtn" style="background-color: #e67e22;" onclick="sendToKitchen()" disabled>Mətbəxə Göndər 🍳</button>
-                <button class="receipt-trigger-btn" id="receiptBtn" onclick="previewReceipt()" disabled>Qəbzi Göstər</button>
-                <button class="checkout-btn" id="checkoutBtn" onclick="closeAccount()" disabled>Ödənişi Tamamla</button>
-            </div>
-        </div>
-    </div>
-
-    <div class="receipt-modal" id="receiptModal">
-        <div class="receipt-wrapper">
-            <div id="printableReceiptArea">
-                <div class="receipt-title">RESTORAN KABABÇI</div>
-                <div class="receipt-center">Bakı şəhəri, Azərbaycan</div>
-                <div class="receipt-divider"></div>
-                <div id="receiptMeta"></div>
-                <div class="receipt-divider"></div>
-                <div style="font-weight: bold; display: flex; justify-content: space-between;">
-                    <span>Məhsul adı x Say</span>
-                    <span>Məbləğ</span>
-                </div>
-                <div class="receipt-divider"></div>
-                <div id="receiptItemsBody"></div>
-                <div class="receipt-divider"></div>
-                <div class="receipt-total-bold">
-                    <span>CƏMİ:</span>
-                    <span id="receiptTotalVal">0.00 AZN</span>
-                </div>
-                <div class="receipt-line-item" id="receiptPaymentDetails"></div>
-                <div class="receipt-divider"></div>
-                <div class="receipt-center" style="font-style: italic; font-size: 12px; margin-top: 10px;">
-                    Ziyarətiniz üçün təşəkkür edirik!
-                </div>
-            </div>
-            <div class="receipt-actions">
-                <button class="action-btn btn-close" onclick="closeReceiptModal()">Bağla</button>
-                <button class="action-btn btn-print" onclick="printReceipt()">Çap Et</button>
-            </div>
-        </div>
-    </div>
-    <script src="js/auth.js"></script>
-    <script src="js/kitchen.js"></script>
-    <script src="js/site.js"></script>
-</body>
-</html>
+<html lang="az"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="app.css">
+<title>Administrator</title></head><body>
+<div id="auth" class="card">
+ <h2 id="authTitle"></h2>
+ <div class="bar"><input id="user" placeholder="İstifadəçi adı"><input id="pin" type="password" placeholder="PIN (4-8 rəqəm)"><button class="main" onclick="enter()">Daxil ol</button></div>
+ <a href="index.html">Ana səhifə</a>
+</div>
+<div id="app" hidden>
+ <nav id="nav"></nav>
+ <section id="s0"><div id="tables" class="grid"></div><div id="detail"></div></section>
+ <section id="s1">
+  <div class="bar"><input id="pname" placeholder="Yeməyin adı"><input id="price" type="number" min="0" step="0.1" placeholder="Qiymət"><select id="cat"></select><button class="main" onclick="saveProduct()">Yadda saxla</button></div>
+  <div id="menu" class="card"></div>
+ </section>
+ <section id="s2">
+  <div class="bar"><input id="first" placeholder="Ad"><input id="last" placeholder="Soyad"><select id="role" onchange="$('cats').hidden=this.value!=='cook'"><option value="waiter">Ofisiant</option><option value="cook">Aşpaz</option></select><button class="main" onclick="savePerson()">Yadda saxla</button></div>
+  <div id="cats" class="bar" hidden></div>
+  <div id="people" class="card"></div>
+ </section>
+ <section id="s3"><div class="bar"><button onclick="exportCsv()">Excel hesabatı 📊</button><button onclick="resetSales()">Hesabatı sıfırla</button></div><div id="sales" class="card"></div></section>
+ <section id="s4"><div class="bar"><input id="oldUser" placeholder="Köhnə istifadəçi adı"><input id="oldPin" type="password" placeholder="Köhnə PIN"><input id="newUser" placeholder="Yeni istifadəçi adı"><input id="newPin" type="password" placeholder="Yeni PIN"><button class="main" onclick="changePin()">Dəyiş</button></div></section>
+</div>
+<script src="common.js"></script>
+<script>
+let tab = 0, selected, editProduct, editPerson;
+const valid = (u, p) => u && /^\d{4,8}$/.test(p);
+$('cat').innerHTML = Object.entries(CATS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+$('cats').innerHTML = 'Hazırladığı: ' + Object.entries(CATS).map(([k, v]) => `<label><input type="checkbox" value="${k}"> ${v}</label>`).join('');
+async function enter() {
+  const u = $('user').value.trim(), p = $('pin').value, saved = load('admin', null);
+  if (!valid(u, p)) return alert('Ad və 4-8 rəqəmli PIN yazın.');
+  const h = await hash(u + ':' + p);
+  if (saved && saved.hash !== h) return alert('Ad və ya PIN səhvdir.');
+  save('admin', { hash: h }); sessionStorage.setItem('rest_admin_ok', 1); $('pin').value = ''; render();
+}
+async function changePin() {
+  const u = $('newUser').value.trim(), p = $('newPin').value;
+  if (await hash($('oldUser').value.trim() + ':' + $('oldPin').value) !== load('admin').hash) return alert('Köhnə ad və ya PIN səhvdir.');
+  if (!valid(u, p)) return alert('Yeni ad və 4-8 rəqəmli PIN yazın.');
+  save('admin', { hash: await hash(u + ':' + p) }); ['oldUser', 'oldPin', 'newUser', 'newPin'].forEach(i => $(i).value = ''); alert('Parol dəyişdirildi.');
+}
+function exit() { sessionStorage.removeItem('rest_admin_ok'); render(); }
+function show(i) { tab = i; render(); }
+function pick(id) { selected = id; render(); }
+function addTable() { const t = load('tables'), id = Math.max(0, ...t.map(x => x.id)) + 1; t.push({ id, number: 'Masa ' + id, orders: [] }); save('tables', t); render(); }
+function removeTable() {
+  const t = load('tables'), last = t[t.length - 1];
+  if (!last || last.orders.length) return alert('Dolu masa silinə bilməz.');
+  if (confirm(last.number + ' silinsin?')) { t.pop(); save('tables', t); render(); }
+}
+function pay() {
+  const tables = load('tables'), t = tables.find(x => x.id === selected), total = sum(t.orders), paid = Number($('paid').value);
+  if (status(t) !== '✔️ Hazırdır') return alert('Bütün yeməklər göndərilib hazır olmalıdır.');
+  if (t.orders.some(o => o.quantity > (o.sent || 0))) return alert('Göndərilməmiş yemək var.');
+  if (paid < total) return alert('Ödənilən məbləğ kifayət deyil.');
+  save('sales_archive', [...load('sales_archive'), { id: Date.now(), tableNumber: t.number, waiter: waitersOf(t), totalAmount: total, amountPaid: paid, date: new Date().toLocaleString('az-AZ'), items: t.orders }]);
+  save('kitchen_orders', load('kitchen_orders').filter(k => k.tableName !== t.number));
+  t.orders = []; save('tables', tables); alert('Ödəniş tamamlandı. Qalıq: ' + (paid - total).toFixed(2) + ' AZN'); render();
+}
+function saveProduct() {
+  const name = $('pname').value.trim(), price = Number($('price').value), list = load('products');
+  if (!name || !(price > 0)) return alert('Ad və qiymət yazın.');
+  const data = { name, price, category: $('cat').value }, old = list.find(p => p.id === editProduct);
+  old ? Object.assign(old, data) : list.push({ id: Date.now(), ...data });
+  save('products', list); editProduct = null; $('pname').value = $('price').value = ''; render();
+}
+function product(id, action) {
+  let list = load('products'); const p = list.find(x => x.id === id);
+  if (action === 'edit') { editProduct = id; $('pname').value = p.name; $('price').value = p.price; $('cat').value = p.category; return; }
+  if (action === 'stock') p.soldOut = !p.soldOut;
+  else if (confirm(p.name + ' silinsin?')) list = list.filter(x => x !== p);
+  save('products', list); render();
+}
+function savePerson() {
+  const first = $('first').value.trim(), last = $('last').value.trim(), role = $('role').value, list = load('staff');
+  const cats = [...document.querySelectorAll('#cats input:checked')].map(c => c.value);
+  if (!first || !last) return alert('Ad və soyad yazın.');
+  if (role === 'cook' && !cats.length) return alert('Aşpazın hazırladığı kateqoriyanı seçin.');
+  if (list.some(p => p.id !== editPerson && p.role === role && low(fullName(p)) === low(first + ' ' + last))) return alert('Bu işçi artıq var.');
+  const data = { first, last, role, cats }, old = list.find(p => p.id === editPerson);
+  old ? Object.assign(old, data) : list.push({ id: Date.now(), ...data });
+  save('staff', list); editPerson = null; $('first').value = $('last').value = ''; document.querySelectorAll('#cats input').forEach(c => c.checked = false); render();
+}
+function person(id, action) {
+  const list = load('staff'), p = list.find(x => x.id === id);
+  if (action === 'edit') { editPerson = id; $('first').value = p.first; $('last').value = p.last; $('role').value = p.role; $('cats').hidden = p.role !== 'cook'; document.querySelectorAll('#cats input').forEach(c => c.checked = p.cats.includes(c.value)); return; }
+  if (confirm(fullName(p) + ' silinsin?')) { save('staff', list.filter(x => x !== p)); render(); }
+}
+function exportCsv() {
+  const q = v => '"' + String(v).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""') + '"';
+  const rows = [['Tarix', 'Masa', 'Ofisiant', 'Məbləğ', 'Tərkib'], ...load('sales_archive').map(s => [s.date, s.tableNumber, s.waiter || '', String(s.totalAmount).replace('.', ','), s.items.map(i => i.name + ' x' + i.quantity).join(', ')])];
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(q).join(';')).join('\n')], { type: 'text/csv' }));
+  a.download = 'satis_hesabati.csv'; a.click();
+}
+function resetSales() { if (confirm('Bütün satış tarixçəsi silinsin?')) { save('sales_archive', []); render(); } }
+function render() {
+  const ok = sessionStorage.getItem('rest_admin_ok');
+  $('auth').hidden = !!ok; $('app').hidden = !ok;
+  $('authTitle').textContent = load('admin', null) ? 'Administrator girişi' : 'İstifadəçi adı və PIN təyin edin';
+  if (!ok) return;
+  $('nav').innerHTML = ['Masalar', 'Menyu', 'İşçilər', 'Hesabat', 'Parol'].map((n, i) => `<button class="${i === tab ? 'on' : ''}" onclick="show(${i})">${n}</button>`).join('') + '<button onclick="exit()">Çıxış</button>';
+  for (let i = 0; i < 5; i++) $('s' + i).hidden = i !== tab;
+  const tables = load('tables'), t = tables.find(x => x.id === selected);
+  $('tables').innerHTML = tables.map(x => `<button class="card ${x.orders.length ? 'busy' : ''}" onclick="pick(${x.id})"><b>${esc(x.number)}</b><br>${status(x)}<br><small>${esc(waitersOf(x))}</small></button>`).join('') + '<button onclick="addTable()">+ Masa</button><button onclick="removeTable()">− Masa</button>';
+  const paid = $('paid') && $('paid').dataset.table == selected ? $('paid').value : '';
+  $('detail').innerHTML = t && t.orders.length ? `<div class="card"><h3>${esc(t.number)} — ${status(t)}</h3>${t.orders.map(o => `<div class="row"><span>${esc(o.name)} x ${o.quantity}<br><small>${esc((o.waiters || []).join(', '))}</small></span><b>${(o.price * o.quantity).toFixed(2)}</b></div>`).join('')}<h3>Cəmi: ${sum(t.orders).toFixed(2)} AZN</h3><div class="bar"><input id="paid" data-table="${t.id}" type="number" placeholder="Ödənilən" value="${esc(paid)}"><button class="main" onclick="pay()">Ödənişi tamamla</button><button onclick="print()">Çap et</button></div></div>` : '';
+  $('menu').innerHTML = load('products').map(p => `<div class="row"><span>${esc(p.name)} — ${p.price.toFixed(2)} AZN <small>(${CATS[p.category]})</small></span><span><button onclick="product(${p.id},'stock')">${p.soldOut ? 'Bitib' : 'Var'}</button> <button onclick="product(${p.id},'edit')">Redaktə</button> <button onclick="product(${p.id},'del')">Sil</button></span></div>`).join('');
+  $('people').innerHTML = load('staff').map(p => `<div class="row"><span>${esc(fullName(p))} <small>(${p.role === 'cook' ? 'Aşpaz: ' + p.cats.map(c => CATS[c]).join(', ') : 'Ofisiant'})</small></span><span><button onclick="person(${p.id},'edit')">Redaktə</button> <button onclick="person(${p.id},'del')">Sil</button></span></div>`).join('') || 'Hələ işçi əlavə edilməyib.';
+  const sales = load('sales_archive');
+  $('sales').innerHTML = `<h3>Yekun: ${sales.reduce((s, x) => s + Number(x.totalAmount), 0).toFixed(2)} AZN</h3>` + sales.slice().reverse().map(s => `<div class="row"><span>${esc(s.date)} · ${esc(s.tableNumber)} · ${esc(s.waiter)}</span><b>${Number(s.totalAmount).toFixed(2)}</b></div>`).join('');
+}
+render();
+</script></body></html>
