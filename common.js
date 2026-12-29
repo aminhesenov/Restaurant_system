@@ -34,10 +34,29 @@ function sendTicket(table, waiter, note) {
 }
 function status(table) {
   const k = load('kitchen_orders').filter(x => x.tableName === table.number);
-  return k.some(x => x.status === 'pending') ? '⏳ Hazırlanır' : k.length ? '✔️ Hazırdır' : table.orders.length ? '📝 Göndərilməyib' : 'Boş';
+  const ready = k.filter(x => x.status === 'ready').length;
+  if (k.length > ready) return ready ? `⏳ ${ready}/${k.length} hazır` : '⏳ Hazırlanır';
+  if (table.orders.some(o => o.quantity > (o.sent || 0))) return '📝 Göndərilməyib';
+  return k.length ? '✔️ Hazırdır' : 'Boş';
 }
 async function hash(text) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join('');
 }
 window.addEventListener('storage', () => render());
+
+const ticketsHtml = table => load('kitchen_orders').filter(k => k.tableName === table.number).map(k => `<div class="row"><span>${k.items.map(i => esc(i.name) + ' x ' + i.quantity).join(', ')}</span><b>${k.status === 'ready' ? '✔️ Hazır' : '⏳'}</b></div>`).join('');
+// Aşpaz "Hazırdır" basanda bildiriş və səs
+let seen;
+function notifyReady(waiter) {
+  const ready = load('kitchen_orders').filter(k => k.status === 'ready' && (!waiter || k.waiter === waiter));
+  const fresh = seen ? ready.filter(k => !seen.has(k.id)) : [];
+  seen = new Set(ready.map(k => k.id));
+  if (!fresh.length) return;
+  const box = document.createElement('div');
+  box.className = 'toast';
+  box.textContent = '✔️ Hazırdır: ' + fresh.map(k => k.tableName + ' (' + k.items.map(i => i.name).join(', ') + ')').join('; ');
+  document.body.appendChild(box);
+  setTimeout(() => box.remove(), 8000);
+  try { const a = new AudioContext(), o = a.createOscillator(); o.connect(a.destination); o.frequency.value = 880; o.start(); o.stop(a.currentTime + 0.2); } catch (e) {}
+}

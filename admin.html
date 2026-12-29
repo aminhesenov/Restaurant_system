@@ -21,6 +21,7 @@
  <section id="s3"><div class="bar"><button onclick="exportCsv()">Excel hesabatı 📊</button><button onclick="resetSales()">Hesabatı sıfırla</button></div><div id="sales" class="card"></div></section>
  <section id="s4"><div class="bar"><input id="oldUser" placeholder="Köhnə istifadəçi adı"><input id="oldPin" type="password" placeholder="Köhnə PIN"><input id="newUser" placeholder="Yeni istifadəçi adı"><input id="newPin" type="password" placeholder="Yeni PIN"><button class="main" onclick="changePin()">Dəyiş</button></div></section>
 </div>
+<div id="receipt"></div>
 <script src="common.js"></script>
 <script>
 let tab = 0, selected, editProduct, editPerson;
@@ -50,14 +51,27 @@ function removeTable() {
   if (confirm(last.number + ' silinsin?')) { t.pop(); save('tables', t); render(); }
 }
 function pay() {
-  const tables = load('tables'), t = tables.find(x => x.id === selected), total = sum(t.orders), paid = Number($('paid').value);
+  const tables = load('tables'), t = tables.find(x => x.id === selected), total = sum(t.orders), paid = $('paid').value === '' ? total : Number($('paid').value);
   if (status(t) !== '✔️ Hazırdır') return alert('Bütün yeməklər göndərilib hazır olmalıdır.');
   if (t.orders.some(o => o.quantity > (o.sent || 0))) return alert('Göndərilməmiş yemək var.');
   if (paid < total) return alert('Ödənilən məbləğ kifayət deyil.');
-  save('sales_archive', [...load('sales_archive'), { id: Date.now(), tableNumber: t.number, waiter: waitersOf(t), totalAmount: total, amountPaid: paid, date: new Date().toLocaleString('az-AZ'), items: t.orders }]);
+  const sale = { id: Date.now(), tableNumber: t.number, waiter: waitersOf(t), totalAmount: total, amountPaid: paid, date: new Date().toLocaleString('az-AZ'), items: t.orders };
+  save('sales_archive', [...load('sales_archive'), sale]);
   save('kitchen_orders', load('kitchen_orders').filter(k => k.tableName !== t.number));
-  t.orders = []; save('tables', tables); alert('Ödəniş tamamlandı. Qalıq: ' + (paid - total).toFixed(2) + ' AZN'); render();
+  t.orders = []; save('tables', tables); render(); receipt(sale);
 }
+function receipt(s) {
+  const money = v => Number(v).toFixed(2), row = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
+  $('receipt').innerHTML = `<h2>RESTORAN KABABÇI</h2><p>Bakı şəhəri, Azərbaycan</p><hr><table>${s.id ? row('Çek №', String(s.id).slice(-6)) : ''}${row('Tarix', esc(s.date))}${row('Masa', esc(s.tableNumber))}${row('Ofisiant', esc(s.waiter || '-'))}</table><hr>
+  <table><tr><th>Məhsul</th><th>Say</th><th>Qiymət</th><th>Məbləğ</th></tr>${s.items.map(i => `<tr><td>${esc(i.name)}</td><td>${i.quantity}</td><td>${money(i.price)}</td><td>${money(i.price * i.quantity)}</td></tr>`).join('')}</table><hr>
+  <table>${row('<b>CƏMİ (AZN)</b>', '<b>' + money(s.totalAmount) + '</b>')}${s.id ? row('Ödənilən', money(s.amountPaid)) + row('Qalıq', money(s.amountPaid - s.totalAmount)) : ''}</table><hr><p>${s.id ? 'Ziyarətiniz üçün təşəkkür edirik!' : 'İlkin hesab (ödənilməyib)'}</p>`;
+  print();
+}
+function preBill() {
+  const t = load('tables').find(x => x.id === selected);
+  receipt({ tableNumber: t.number, waiter: waitersOf(t), date: new Date().toLocaleString('az-AZ'), items: t.orders, totalAmount: sum(t.orders) });
+}
+function reprint(id) { receipt(load('sales_archive').find(s => s.id === id)); }
 function saveProduct() {
   const name = $('pname').value.trim(), price = Number($('price').value), list = load('products');
   if (!name || !(price > 0)) return alert('Ad və qiymət yazın.');
@@ -100,16 +114,17 @@ function render() {
   $('auth').hidden = !!ok; $('app').hidden = !ok;
   $('authTitle').textContent = load('admin', null) ? 'Administrator girişi' : 'İstifadəçi adı və PIN təyin edin';
   if (!ok) return;
+  notifyReady();
   $('nav').innerHTML = ['Masalar', 'Menyu', 'İşçilər', 'Hesabat', 'Parol'].map((n, i) => `<button class="${i === tab ? 'on' : ''}" onclick="show(${i})">${n}</button>`).join('') + '<button onclick="exit()">Çıxış</button>';
   for (let i = 0; i < 5; i++) $('s' + i).hidden = i !== tab;
   const tables = load('tables'), t = tables.find(x => x.id === selected);
-  $('tables').innerHTML = tables.map(x => `<button class="card ${x.orders.length ? 'busy' : ''}" onclick="pick(${x.id})"><b>${esc(x.number)}</b><br>${status(x)}<br><small>${esc(waitersOf(x))}</small></button>`).join('') + '<button onclick="addTable()">+ Masa</button><button onclick="removeTable()">− Masa</button>';
+  $('tables').innerHTML = tables.map(x => `<button class="card ${status(x) === '✔️ Hazırdır' ? 'ready' : x.orders.length ? 'busy' : ''}" onclick="pick(${x.id})"><b>${esc(x.number)}</b><br>${status(x)}<br><small>${esc(waitersOf(x))}</small></button>`).join('') + '<button onclick="addTable()">+ Masa</button><button onclick="removeTable()">− Masa</button>';
   const paid = $('paid') && $('paid').dataset.table == selected ? $('paid').value : '';
-  $('detail').innerHTML = t && t.orders.length ? `<div class="card"><h3>${esc(t.number)} — ${status(t)}</h3>${t.orders.map(o => `<div class="row"><span>${esc(o.name)} x ${o.quantity}<br><small>${esc((o.waiters || []).join(', '))}</small></span><b>${(o.price * o.quantity).toFixed(2)}</b></div>`).join('')}<h3>Cəmi: ${sum(t.orders).toFixed(2)} AZN</h3><div class="bar"><input id="paid" data-table="${t.id}" type="number" placeholder="Ödənilən" value="${esc(paid)}"><button class="main" onclick="pay()">Ödənişi tamamla</button><button onclick="print()">Çap et</button></div></div>` : '';
+  $('detail').innerHTML = t && t.orders.length ? `<div class="card"><h3>${esc(t.number)} — ${status(t)}</h3>${ticketsHtml(t)}<hr>${t.orders.map(o => `<div class="row"><span>${esc(o.name)} x ${o.quantity}<br><small>${esc((o.waiters || []).join(', '))}</small></span><b>${(o.price * o.quantity).toFixed(2)}</b></div>`).join('')}<h3>Cəmi: ${sum(t.orders).toFixed(2)} AZN</h3><div class="bar"><input id="paid" data-table="${t.id}" type="number" placeholder="Ödənilən" value="${esc(paid)}"><button class="main" onclick="pay()">Ödənişi tamamla</button><button onclick="preBill()">Çek çap et</button></div></div>` : '';
   $('menu').innerHTML = load('products').map(p => `<div class="row"><span>${esc(p.name)} — ${p.price.toFixed(2)} AZN <small>(${CATS[p.category]})</small></span><span><button onclick="product(${p.id},'stock')">${p.soldOut ? 'Bitib' : 'Var'}</button> <button onclick="product(${p.id},'edit')">Redaktə</button> <button onclick="product(${p.id},'del')">Sil</button></span></div>`).join('');
   $('people').innerHTML = load('staff').map(p => `<div class="row"><span>${esc(fullName(p))} <small>(${p.role === 'cook' ? 'Aşpaz: ' + p.cats.map(c => CATS[c]).join(', ') : 'Ofisiant'})</small></span><span><button onclick="person(${p.id},'edit')">Redaktə</button> <button onclick="person(${p.id},'del')">Sil</button></span></div>`).join('') || 'Hələ işçi əlavə edilməyib.';
   const sales = load('sales_archive');
-  $('sales').innerHTML = `<h3>Yekun: ${sales.reduce((s, x) => s + Number(x.totalAmount), 0).toFixed(2)} AZN</h3>` + sales.slice().reverse().map(s => `<div class="row"><span>${esc(s.date)} · ${esc(s.tableNumber)} · ${esc(s.waiter)}</span><b>${Number(s.totalAmount).toFixed(2)}</b></div>`).join('');
+  $('sales').innerHTML = `<h3>Yekun: ${sales.reduce((s, x) => s + Number(x.totalAmount), 0).toFixed(2)} AZN</h3>` + sales.slice().reverse().map(s => `<div class="row"><span>${esc(s.date)} · ${esc(s.tableNumber)} · ${esc(s.waiter)}</span><span><b>${Number(s.totalAmount).toFixed(2)}</b> <button onclick="reprint(${s.id})">Çek</button></span></div>`).join('');
 }
 render();
 </script></body></html>

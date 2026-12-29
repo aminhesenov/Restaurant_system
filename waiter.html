@@ -6,8 +6,9 @@
 <div id="app" hidden>
  <div class="bar"><b id="who"></b><button onclick="logout('waiter')">Çıxış</button></div>
  <div id="tables" class="grid"></div>
- <div id="panel"><div id="cats" class="bar"></div><input id="search" placeholder="Yemək axtar..." oninput="render()"><p></p><div id="menu" class="grid"></div>
-  <div id="order" class="card"></div><div class="bar"><input id="note" placeholder="Aşpaza qeyd"><button class="main" onclick="send()">Mətbəxə göndər 🍳</button></div></div>
+ <div id="panel" class="panel"><div><div id="cats" class="bar"></div><input id="search" placeholder="Yemək axtar..." oninput="render()"><p></p><div id="menu" class="grid"></div></div>
+  <div id="side">
+  <div id="order" class="card"></div><div class="bar"><input id="note" placeholder="Aşpaza qeyd"><button class="main" onclick="send()">Mətbəxə göndər 🍳</button></div></div></div>
 </div>
 <script src="common.js"></script>
 <script>
@@ -41,14 +42,16 @@ function render() {
   $('auth').hidden = !!w; $('app').hidden = !w;
   if (!w) return;
   $('who').textContent = fullName(w);
+  notifyReady(fullName(w));
   const tables = load('tables'), t = tables.find(x => x.id === selected);
-  $('tables').innerHTML = tables.map(x => `<button class="card ${x.id === selected ? 'on' : x.orders.length ? 'busy' : ''}" onclick="pick(${x.id})">${esc(x.number)}<br><small>${status(x)}</small></button>`).join('');
+  $('tables').innerHTML = tables.map(x => `<button class="card ${x.id === selected ? 'on' : status(x) === '✔️ Hazırdır' ? 'ready' : x.orders.length ? 'busy' : ''}" onclick="pick(${x.id})">${esc(x.number)}<br><small>${status(x)}</small></button>`).join('');
   $('panel').hidden = !t;
   if (!t) return;
   $('cats').innerHTML = Object.entries({ all: 'Hamısı', ...CATS }).map(([k, v]) => `<button class="${k === cat ? 'on' : ''}" onclick="setCat('${k}')">${v}</button>`).join('');
   const q = low($('search').value);
   $('menu').innerHTML = load('products').filter(p => (cat === 'all' || p.category === cat) && low(p.name).includes(q)).map(p => `<button ${p.soldOut ? 'disabled' : ''} onclick="add(${p.id})">${esc(p.name)}<br>${p.soldOut ? 'Bitib' : p.price.toFixed(2) + ' AZN'}</button>`).join('');
   $('order').innerHTML = t.orders.map(o => { const n = o.quantity - (o.sent || 0); return `<div class="row"><span>${esc(o.name)} x ${o.quantity} ${n > 0 ? '(yeni: ' + n + ')' : '✔ göndərilib'}</span><button ${n > 0 ? '' : 'disabled'} onclick="remove(${o.productId})">−</button></div>`; }).join('') || 'Sifariş boşdur.';
+  $('order').innerHTML = `<h3>${esc(t.number)} — ${status(t)}</h3>` + $('order').innerHTML + `<h4>Cəmi: ${sum(t.orders).toFixed(2)} AZN</h4>` + ticketsHtml(t);
 }
 render();
 </script></body></html>
