@@ -123,7 +123,7 @@ function exportToExcel() {
             excelTemplate += `
                         <tr>
                             <td class="text-cell">${saleId}</td>
-                            <td class="text-cell">${tableNum}</td>
+                            <td class="text-cell">${tableNum}${sale.waiter ? ' (' + sale.waiter.replace(/[<>&]/g, '') + ')' : ''}</td>
                             <td class="text-cell">${saleDate}</td>
                             <td class="number-cell">${amt}</td>
                             <td class="number-cell">${amountPaid}</td>
@@ -350,7 +350,8 @@ function renderTables() {
         card.className = `table-card ${table.status === 'occupied' ? 'occupied' : ''} ${table.id === currentTableId ? 'active-table' : ''}`;
         card.onclick = () => selectTable(table.id);
 
-        const currentKitchenOrder = kitchenOrders.find(ko => ko.tableName === table.number);
+        const ks = kitchenStatus(table.number);
+        const currentKitchenOrder = ks && { status: ks };
 
         let statusBadge = '';
         if (table.status === 'occupied') {
@@ -414,6 +415,14 @@ function renderMenu() {
         deleteBtn.innerText = 'Sil';
         deleteBtn.onclick = (e) => { e.stopPropagation(); deleteProduct(product.id); };
 
+        const stockBtn = document.createElement('button');
+        stockBtn.className = 'action-btn';
+        stockBtn.innerText = product.soldOut ? 'Var et' : 'Bitdi';
+        stockBtn.style.marginRight = '5px';
+        stockBtn.onclick = (e) => { e.stopPropagation(); product.soldOut = !product.soldOut; updateStorage(); renderMenu(); };
+        if (product.soldOut) clickPart.innerText += ' (BİTİB)';
+
+        managementDiv.appendChild(stockBtn);
         managementDiv.appendChild(editBtn);
         managementDiv.appendChild(deleteBtn);
 
@@ -460,6 +469,8 @@ function addProductToOrder(productId) {
     }
     const table = tables.find(t => t.id === currentTableId);
     const product = products.find(p => p.id === productId);
+    if (!table || !product) return;
+    if (product.soldOut) { alert("Bu yemək bitib!"); return; }
     const existingOrderIndex = table.orders.findIndex(o => o.productId === productId);
 
     if (existingOrderIndex > -1) {
@@ -495,6 +506,11 @@ function changeQuantity(productId, amount) {
 
     if (orderItem) {
         orderItem.quantity += amount;
+        const extra = (orderItem.sent || 0) - orderItem.quantity;
+        if (extra > 0) {
+            cancelFromKitchen(table.number, productId, extra);
+            orderItem.sent = orderItem.quantity;
+        }
         if (orderItem.quantity <= 0) {
             table.orders = table.orders.filter(o => o.productId !== productId);
         }
@@ -524,6 +540,9 @@ function changeQuantity(productId, amount) {
 function calculateChange() {
     if (!currentTableId) return;
     const table = tables.find(t => t.id === currentTableId);
+    if (table.orders.some(o => o.quantity > (o.sent || 0)) &&
+        !confirm("Mətbəxə göndərilməmiş məhsul var. Hesab yenə də bağlansın?")) return;
+
     let tableTotal = table.orders.reduce((sum, item) => sum + (item.price * item.quantity), 0);
 
     const inputPaid = document.getElementById('amountPaidInput');
@@ -562,7 +581,8 @@ function renderOrderDetails() {
     const table = tables.find(t => t.id === currentTableId);
 
     const kitchenOrders = JSON.parse(localStorage.getItem('rest_kitchen_orders')) || [];
-    const currentKitchenOrder = kitchenOrders.find(ko => ko.tableName === table.number);
+    const ks = kitchenStatus(table.number);
+    const currentKitchenOrder = ks && { status: ks };
 
     let statusBadge = '<span style="color: #95a5a6; font-size: 13px; font-weight: normal; margin-left: 10px;">Gözləyir ⏳</span>';
     if (currentKitchenOrder) {
@@ -609,28 +629,13 @@ function renderOrderDetails() {
 }
 
 function sendToKitchen() {
-    if (!currentTableId) return;
     const table = tables.find(t => t.id === currentTableId);
-    if (table.orders.length === 0) return;
-
-    let kitchenOrders = JSON.parse(localStorage.getItem('rest_kitchen_orders')) || [];
-    kitchenOrders = kitchenOrders.filter(ko => !(ko.tableName === table.number && ko.status === 'pending'));
-
-    const newKitchenOrder = {
-        id: Math.floor(1000 + Math.random() * 9000),
-        tableName: table.number,
-        time: new Date().toLocaleTimeString('az-AZ', { hour: '2-digit', minute: '2-digit' }),
-        status: 'pending',
-        alerted: false,
-        items: table.orders.map(o => ({ name: o.name, quantity: o.quantity }))
-    };
-
-    kitchenOrders.push(newKitchenOrder);
-    localStorage.setItem('rest_kitchen_orders', JSON.stringify(kitchenOrders));
-
+    if (!table) return;
+    if (!sendTicket(table, table.waiter)) { alert("Göndəriləcək yeni yemək yoxdur."); return; }
+    updateStorage();
     renderTables();
-
-    alert(`${table.number} üçün sifariş uğurla mətbəxə göndərildi! 🍳`);
+    renderOrderDetails();
+    alert(`${table.number} üçün sifariş mətbəxə göndərildi! 🍳`);
 }
 
 function closeAccount() {
@@ -661,6 +666,7 @@ function closeAccount() {
     const archiveItem = {
         id: Math.floor(10000 + Math.random() * 90000),
         tableNumber: table.number,
+        waiter: table.waiter || '',
         totalAmount: tableTotal,
         amountPaid: amountPaid,
         changeAmount: amountPaid - tableTotal,
@@ -670,6 +676,7 @@ function closeAccount() {
 
     salesArchive.push(archiveItem);
     table.orders = [];
+    table.waiter = '';
     table.status = 'empty';
     table.amountPaid = 0;
 
@@ -773,3 +780,19 @@ window.onload = function () {
         renderTables();
     }, 2000);
 };
+
+// Ofisiantın dəyişikliklərini dərhal qəbul et (köhnə məlumat üzərinə yazılmasın)
+window.addEventListener('storage', () => {
+    products = JSON.parse(localStorage.getItem('rest_products')) || products;
+    tables = JSON.parse(localStorage.getItem('rest_tables')) || tables;
+    salesArchive = JSON.parse(localStorage.getItem('rest_sales_archive')) || [];
+    if (!document.getElementById('tablesGrid')) return;
+    renderMenu();
+    if (currentTableId && tables.some(t => t.id === currentTableId)) {
+        selectTable(currentTableId);
+    } else {
+        currentTableId = null;
+        renderTables();
+        renderOrderDetails();
+    }
+});

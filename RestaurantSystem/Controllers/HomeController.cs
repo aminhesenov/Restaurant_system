@@ -23,6 +23,11 @@ namespace RestaurantSystem.Controllers
             return View();
         }
 
+        public IActionResult Waiter()
+        {
+            return View();
+        }
+
         public IActionResult Privacy()
         {
             return View();

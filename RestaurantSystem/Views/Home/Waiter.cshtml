@@ -1,0 +1,114 @@
+@{ Layout = null; }
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ofisiant Ekranı</title>
+<style>
+body{font-family:'Segoe UI',sans-serif;margin:0;padding:12px;background:#f4f6f9;color:#222}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:10px 0}
+button,input,select{font:inherit;padding:10px;border:1px solid #ccc;border-radius:6px;background:#fff;color:#222}
+button{cursor:pointer}button:disabled{opacity:.45;cursor:default}
+.busy{background:#fdebd0}.sel{border:3px solid #2980b9}
+.row{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid #ddd}
+.wide{width:100%;box-sizing:border-box;margin-top:8px}
+#send{background:#e67e22;color:#fff;font-weight:bold}
+</style>
+</head>
+<body>
+<h2>Ofisiant Ekranı</h2>
+<input id="name" class="wide" placeholder="Adınız">
+<div id="tables" class="grid"></div>
+<div id="panel" hidden>
+  <h3 id="title"></h3>
+  <input id="search" class="wide" placeholder="Yemək axtar...">
+  <div id="menu" class="grid"></div>
+  <div id="order"></div>
+  <input id="note" class="wide" placeholder="Aşbaza qeyd (məs: acısız)">
+  <button id="send" class="wide">Aşbaza Göndər 🍳</button>
+</div>
+<script src="~/js/kitchen.js" asp-append-version="true"></script>
+<script>
+const $ = id => document.getElementById(id);
+const read = key => JSON.parse(localStorage.getItem(key)) || [];
+let selected = null;
+$('name').value = localStorage.getItem('rest_waiter_name') || '';
+$('name').oninput = () => localStorage.setItem('rest_waiter_name', $('name').value.trim());
+
+function el(tag, text, onclick, cls) {
+    const e = document.createElement(tag);
+    e.textContent = text || '';
+    if (onclick) e.onclick = onclick;
+    if (cls) e.className = cls;
+    return e;
+}
+// Hər əməliyyatdan əvvəl ən son məlumat oxunur
+function change(fn) {
+    const tables = read('rest_tables');
+    const table = tables.find(t => t.id === selected);
+    if (!table) return;
+    fn(table);
+    table.status = table.orders.length ? 'occupied' : 'empty';
+    table.amountPaid = 0;
+    localStorage.setItem('rest_tables', JSON.stringify(tables));
+    render();
+}
+function add(p) {
+    change(t => {
+        const o = t.orders.find(x => x.productId === p.id);
+        if (o) o.quantity++;
+        else t.orders.push({ productId: p.id, name: p.name, price: p.price, quantity: 1 });
+    });
+}
+// Ofisiant yalnız göndərilməmiş yeməyi silə bilər
+function remove(id) {
+    change(t => {
+        const o = t.orders.find(x => x.productId === id);
+        if (o && o.quantity > (o.sent || 0)) o.quantity--;
+        t.orders = t.orders.filter(x => x.quantity > 0);
+    });
+}
+function render() {
+    const tables = read('rest_tables');
+    $('tables').replaceChildren(...tables.map(t => {
+        const s = kitchenStatus(t.number);
+        const label = t.number + (s === 'ready' ? ' ✔️ Hazır' : s === 'pending' ? ' ⏳' : '');
+        return el('button', label, () => { selected = t.id; $('note').value = ''; render(); },
+            (t.status === 'occupied' ? 'busy ' : '') + (t.id === selected ? 'sel' : ''));
+    }));
+    if (!tables.length) $('tables').textContent = 'Əvvəlcə bu brauzerdə admin səhifəsini açın.';
+    const table = tables.find(t => t.id === selected);
+    $('panel').hidden = !table;
+    if (!table) return;
+    $('title').textContent = table.number;
+    const q = $('search').value.trim().toLowerCase();
+    $('menu').replaceChildren(...read('rest_products').filter(p => p.name.toLowerCase().includes(q)).map(p => {
+        const b = el('button', p.name + (p.soldOut ? ' (bitib)' : ' · ' + p.price.toFixed(2) + ' AZN'), () => add(p));
+        b.disabled = !!p.soldOut;
+        return b;
+    }));
+    $('order').replaceChildren(...table.orders.map(o => {
+        const fresh = o.quantity - (o.sent || 0);
+        const row = el('div', '', null, 'row');
+        const minus = el('button', '−', () => remove(o.productId));
+        minus.disabled = fresh <= 0;
+        row.append(el('span', o.name + ' x ' + o.quantity + (fresh > 0 ? ' (yeni: ' + fresh + ')' : ' (göndərilib)')), minus);
+        return row;
+    }));
+    $('send').disabled = !table.orders.some(o => o.quantity > (o.sent || 0));
+}
+$('search').oninput = render;
+$('send').onclick = () => {
+    const name = $('name').value.trim();
+    if (!name) { alert('Əvvəlcə adınızı yazın.'); $('name').focus(); return; }
+    change(t => {
+        t.waiter = name;
+        if (sendTicket(t, name, $('note').value.trim())) $('note').value = '';
+    });
+};
+window.addEventListener('storage', render);
+render();
+</script>
+</body>
+</html>
