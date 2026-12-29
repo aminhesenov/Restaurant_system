@@ -33,3 +33,6 @@ function cancelFromKitchen(tableName, productId, count) {
     }
     saveKitchenOrders(list.filter(k => k.items.length));
 }
+
+function waitersOf(table) { return [...new Set(table.orders.flatMap(o => o.waiters || []))].join(', '); }
+function escapeHtml(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }

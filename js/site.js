@@ -368,6 +368,7 @@ function renderTables() {
 
         card.innerHTML = `
             <div class="table-number">${table.number}</div>
+            <div style="font-size:11px">${escapeHtml(waitersOf(table))}</div>
             <div class="table-status">${table.status === 'occupied' ? 'Dolu' : 'Boş'}</div>
             ${statusBadge}
         `;
@@ -614,6 +615,7 @@ function renderOrderDetails() {
         row.innerHTML = `
                     <div class="item-details">
                         <div class="item-name">${item.name}</div>
+                        <div style="font-size:12px;color:#2980b9">${item.waiters ? 'Ofisiant: ' + escapeHtml(item.waiters.join(', ')) : 'Admin'}</div>
                         <div class="item-price">${item.price.toFixed(2)} x ${item.quantity} = ${totalItemPrice.toFixed(2)} AZN</div>
                     </div>
                     <div class="quantity-controls">
@@ -631,7 +633,7 @@ function renderOrderDetails() {
 function sendToKitchen() {
     const table = tables.find(t => t.id === currentTableId);
     if (!table) return;
-    if (!sendTicket(table, table.waiter)) { alert("Göndəriləcək yeni yemək yoxdur."); return; }
+    if (!sendTicket(table, waitersOf(table))) { alert("Göndəriləcək yeni yemək yoxdur."); return; }
     updateStorage();
     renderTables();
     renderOrderDetails();
@@ -666,7 +668,7 @@ function closeAccount() {
     const archiveItem = {
         id: Math.floor(10000 + Math.random() * 90000),
         tableNumber: table.number,
-        waiter: table.waiter || '',
+        waiter: waitersOf(table),
         totalAmount: tableTotal,
         amountPaid: amountPaid,
         changeAmount: amountPaid - tableTotal,
@@ -676,7 +678,6 @@ function closeAccount() {
 
     salesArchive.push(archiveItem);
     table.orders = [];
-    table.waiter = '';
     table.status = 'empty';
     table.amountPaid = 0;
 
@@ -720,6 +721,7 @@ function previewReceipt() {
                     <div class="receipt-line-item"><span>Tarix:</span> <span>${new Date().toLocaleDateString('az-AZ')}</span></div>
                     <div class="receipt-line-item"><span>Saat:</span> <span>${new Date().toLocaleTimeString('az-AZ', { hour: '2-digit', minute: '2-digit' })}</span></div>
                     <div class="receipt-line-item"><span>Masa:</span> <span><b>${table.number}</b></span></div>
+                    <div class="receipt-line-item"><span>Ofisiant:</span> <span>${escapeHtml(waitersOf(table) || '-')}</span></div>
                 `;
     }
 
