@@ -22,7 +22,7 @@
  <section id="s4"><div class="bar"><input id="oldUser" placeholder="Köhnə istifadəçi adı"><input id="oldPin" type="password" placeholder="Köhnə PIN"><input id="newUser" placeholder="Yeni istifadəçi adı"><input id="newPin" type="password" placeholder="Yeni PIN"><button class="main" onclick="changePin()">Dəyiş</button></div></section>
 </div>
 <div id="receipt"></div>
-<script src="common.js?v=4"></script>
+<script src="common.js?v=6"></script>
 <script>
 let method = 'cash', tab = 0, selected, editProduct, editPerson;
 const valid = (u, p) => u && /^\d{4,8}$/.test(p);
@@ -61,7 +61,7 @@ function change() {
 }
 function pay() {
   const tables = load('tables'), t = tables.find(x => x.id === selected), total = sum(t.orders), paid = method === 'card' ? total : Number($('paid').value);
-  if (!['✔️ Hazırdır', '🍽️ Təhvil verildi'].includes(status(t))) return alert('Bütün yeməklər göndərilib hazır olmalıdır.');
+  if (status(t) !== '🍽️ Təhvil verildi') return alert('Ofisiant bütün yeməkləri təhvil verməyincə ödəniş tamamlanmır.');
   if (t.orders.some(o => o.quantity > (o.sent || 0))) return alert('Göndərilməmiş yemək var.');
   if (method !== 'card' && $('paid').value === '') return alert('Ödənilən məbləği daxil edin.');
   if (paid < total) return alert('Ödənilən məbləğ kifayət deyil.');

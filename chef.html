@@ -4,7 +4,7 @@
 <a href="index.html">← Ana səhifə</a>
 <div id="auth" class="card"><h2>Aşpaz girişi</h2><div class="bar"><input id="first" placeholder="Ad"><input id="last" placeholder="Soyad"><button class="main" onclick="loginStaff('cook')">Daxil ol</button><label><input id="remember" type="checkbox"> Yadda saxla</label></div><div id="quick" class="bar"></div></div>
 <div id="app" hidden><div class="bar"><h2 id="who"></h2><button onclick="logout('cook')">Çıxış</button></div><div id="orders" class="grid"></div></div>
-<script src="common.js?v=4"></script>
+<script src="common.js?v=6"></script>
 <script>
 function done(id) { const list = load('kitchen_orders'), k = list.find(x => x.id === id); if (k) k.status = 'ready'; save('kitchen_orders', list); render(); }
 function render() {
@@ -15,7 +15,7 @@ function render() {
   // Heç bir aşpaza aid olmayan kateqoriya hamıya görünür ki, sifariş itməsin
   const covered = staff('cook').flatMap(p => p.cats);
   $('orders').innerHTML = load('kitchen_orders').filter(k => k.status === 'pending' && (c.cats.includes(k.cat) || !covered.includes(k.cat))).map(k => {
-    const min = Math.floor((Date.now() - k.id) / 60000);
+    const min = Math.floor((Date.now() - (k.time || k.id)) / 60000);
     return `<div class="card ${min >= 20 ? 'late' : ''}"><h3>${esc(k.tableName)}</h3><small>${esc(CATS[k.cat] || '')} · ${esc(k.waiter)} · ${min} dəq</small>${k.items.map(i => `<div class="row"><span>${esc(i.name)}</span><b>x ${i.quantity}</b></div>`).join('')}<p>${esc(k.note)}</p><button class="main" onclick="done(${k.id})">Hazırdır ✔</button></div>`;
   }).join('') || 'Gözləyən sifariş yoxdur.';
 }
