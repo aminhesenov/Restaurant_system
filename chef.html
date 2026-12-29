@@ -4,7 +4,7 @@
 <a href="index.html">← Ana səhifə</a>
 <div id="auth" class="card"><h2>Aşpaz girişi</h2><div class="bar"><input id="first" placeholder="Ad"><input id="last" placeholder="Soyad"><button class="main" onclick="loginStaff('cook')">Daxil ol</button><label><input id="remember" type="checkbox"> Yadda saxla</label></div><div id="quick" class="bar"></div></div>
 <div id="app" hidden><div class="bar"><h2 id="who"></h2><button onclick="logout('cook')">Çıxış</button></div><div id="orders" class="grid"></div></div>
-<script src="common.js?v=3"></script>
+<script src="common.js?v=4"></script>
 <script>
 function done(id) { const list = load('kitchen_orders'), k = list.find(x => x.id === id); if (k) k.status = 'ready'; save('kitchen_orders', list); render(); }
 function render() {

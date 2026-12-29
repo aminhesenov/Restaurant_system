@@ -22,7 +22,7 @@
  <section id="s4"><div class="bar"><input id="oldUser" placeholder="Köhnə istifadəçi adı"><input id="oldPin" type="password" placeholder="Köhnə PIN"><input id="newUser" placeholder="Yeni istifadəçi adı"><input id="newPin" type="password" placeholder="Yeni PIN"><button class="main" onclick="changePin()">Dəyiş</button></div></section>
 </div>
 <div id="receipt"></div>
-<script src="common.js?v=3"></script>
+<script src="common.js?v=4"></script>
 <script>
 let method = 'cash', tab = 0, selected, editProduct, editPerson;
 const valid = (u, p) => u && /^\d{4,8}$/.test(p);
@@ -61,7 +61,7 @@ function change() {
 }
 function pay() {
   const tables = load('tables'), t = tables.find(x => x.id === selected), total = sum(t.orders), paid = method === 'card' || $('paid').value === '' ? total : Number($('paid').value);
-  if (!['✔️ Hazırdır', '🍽️ Masaya verildi'].includes(status(t))) return alert('Bütün yeməklər göndərilib hazır olmalıdır.');
+  if (!['✔️ Hazırdır', '🍽️ Təhvil verildi'].includes(status(t))) return alert('Bütün yeməklər göndərilib hazır olmalıdır.');
   if (t.orders.some(o => o.quantity > (o.sent || 0))) return alert('Göndərilməmiş yemək var.');
   if (paid < total) return alert('Ödənilən məbləğ kifayət deyil.');
   const sale = { method: method === 'card' ? 'Kart' : 'Nağd', id: Date.now(), tableNumber: t.number, waiter: waitersOf(t), totalAmount: total, amountPaid: paid, date: new Date().toLocaleString('az-AZ'), items: t.orders };

@@ -47,7 +47,7 @@ function status(table) {
   const ready = k.filter(x => x.status !== 'pending').length;
   if (k.length > ready) return ready ? `⏳ ${ready}/${k.length} hazır` : '⏳ Hazırlanır';
   if (table.orders.some(o => o.quantity > (o.sent || 0))) return '📝 Göndərilməyib';
-  return !k.length ? 'Boş' : k.every(x => x.status === 'served') ? '🍽️ Masaya verildi' : '✔️ Hazırdır';
+  return !k.length ? 'Boş' : k.every(x => x.status === 'served') ? '🍽️ Təhvil verildi' : '✔️ Hazırdır';
 }
 async function hash(text) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -57,7 +57,7 @@ async function hash(text) {
 save('kitchen_orders', load('kitchen_orders').filter(k => load('tables').some(t => t.number === k.tableName && t.orders.length)));
 window.addEventListener('storage', () => render());
 
-const ticketsHtml = (table, canServe) => load('kitchen_orders').filter(k => k.tableName === table.number).map(k => `<div class="row"><span>${k.items.map(i => esc(i.name) + ' x ' + i.quantity).join(', ')}</span>${k.status === 'served' ? `<b>🍽️ Verildi <small>${esc(k.servedBy)} ${esc(k.servedAt)}</small></b>` : k.status !== 'ready' ? '<b>⏳ Hazırlanır</b>' : canServe ? `<button class="main" onclick="serve(${k.id})">Masaya verdim</button>` : '<b>✔️ Hazır, verilməyib</b>'}</div>`).join('');
+const ticketsHtml = (table, canServe) => load('kitchen_orders').filter(k => k.tableName === table.number).map(k => `<div class="row"><span>${k.items.map(i => esc(i.name) + ' x ' + i.quantity).join(', ')}</span>${k.status === 'served' ? `<b>🍽️ Təhvil verildi <small>${esc(k.servedBy)} ${esc(k.servedAt)}</small></b>` : k.status !== 'ready' ? '<b>⏳ Hazırlanır</b>' : canServe ? `<button class="main" onclick="serve(${k.id})">Təhvil verdim</button>` : '<b>✔️ Hazır, verilməyib</b>'}</div>`).join('');
 // Aşpaz "Hazırdır" basanda bildiriş və səs
 let seen;
 function notifyReady(waiter) {

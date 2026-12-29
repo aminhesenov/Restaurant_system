@@ -11,7 +11,7 @@
   <div id="side">
   <div id="order" class="card"></div><div class="bar"><input id="note" placeholder="Aşpaza qeyd"><button class="main" onclick="send()">Mətbəxə göndər 🍳</button></div></div></div>
 </div>
-<script src="common.js?v=3"></script>
+<script src="common.js?v=4"></script>
 <script>
 let selected, cat = 'all';
 function change(fn) {
@@ -50,7 +50,7 @@ function render() {
   $('who').textContent = fullName(w);
   notifyReady(fullName(w));
   // Hazır yeməklər masa seçmədən yuxarıda görünür
-  $('ready').innerHTML = load('kitchen_orders').filter(k => k.status === 'ready').map(k => `<div class="card ready row"><span><b>${esc(k.tableName)}</b> · ${k.items.map(i => esc(i.name) + ' x ' + i.quantity).join(', ')}</span><button class="main" onclick="serve(${k.id})">Masaya verdim 🍽️</button></div>`).join('');
+  $('ready').innerHTML = load('kitchen_orders').filter(k => k.status === 'ready').map(k => `<div class="card ready row"><span><b>${esc(k.tableName)}</b> · ${k.items.map(i => esc(i.name) + ' x ' + i.quantity).join(', ')}</span><button class="main" onclick="serve(${k.id})">Təhvil verdim 🍽️</button></div>`).join('');
   const tables = load('tables'), t = tables.find(x => x.id === selected);
   $('tables').innerHTML = tables.map(x => `<button class="card ${x.id === selected ? 'on' : status(x) === '✔️ Hazırdır' ? 'ready' : x.orders.length ? 'busy' : ''}" onclick="pick(${x.id})">${esc(x.number)}<br><small>${status(x)}</small></button>`).join('');
   $('panel').hidden = !t;
