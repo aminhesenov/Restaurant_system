@@ -192,7 +192,9 @@
             }
         }
 
-                function renderKitchenOrders() {
+                function esc(t) { const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+
+        function renderKitchenOrders() {
             const grid = document.getElementById('kitchenOrdersGrid');
             const kitchenOrders = JSON.parse(localStorage.getItem('rest_kitchen_orders')) || [];
             const now = new Date();
@@ -228,6 +230,8 @@
                         <span class="order-time">🕒 ${order.time}</span>
                     </div>
                     <ul class="items-list">${itemsHtml}</ul>
+                    ${order.waiter ? `<p>Ofisiant: ${esc(order.waiter)}</p>` : ''}
+                    ${order.note ? `<p><b>Qeyd: ${esc(order.note)}</b></p>` : ''}
                     <button class="complete-btn" onclick="completeOrder(${order.id})">Hazırdır ✔</button>
                 `;
 
