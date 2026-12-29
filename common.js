@@ -33,6 +33,7 @@ function sendTicket(table, waiter, note) {
   save('kitchen_orders', list);
 }
 function status(table) {
+  if (!table.orders.length) return 'Boş';
   const k = load('kitchen_orders').filter(x => x.tableName === table.number);
   const ready = k.filter(x => x.status === 'ready').length;
   if (k.length > ready) return ready ? `⏳ ${ready}/${k.length} hazır` : '⏳ Hazırlanır';
@@ -43,6 +44,8 @@ async function hash(text) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join('');
 }
+// Sifarişi olmayan masadan qalmış köhnə mətbəx qeydlərini sil
+save('kitchen_orders', load('kitchen_orders').filter(k => load('tables').some(t => t.number === k.tableName && t.orders.length)));
 window.addEventListener('storage', () => render());
 
 const ticketsHtml = table => load('kitchen_orders').filter(k => k.tableName === table.number).map(k => `<div class="row"><span>${k.items.map(i => esc(i.name) + ' x ' + i.quantity).join(', ')}</span><b>${k.status === 'ready' ? '✔️ Hazır' : '⏳'}</b></div>`).join('');
