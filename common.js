@@ -29,7 +29,14 @@ function sendTicket(table, waiter, note) {
     o.sent = o.quantity;
   });
   const list = load('kitchen_orders');
-  Object.entries(groups).forEach(([cat, items], i) => list.push({ id: Date.now() + i, tableName: table.number, cat, items, waiter, note, status: 'pending' }));
+  Object.entries(groups).forEach(([cat, items], i) => {
+    // Aşpaz hələ bitirməyibsə, yeni yemək eyni qutuya əlavə olunur
+    const old = list.find(k => k.status === 'pending' && k.tableName === table.number && k.cat === cat);
+    if (!old) return list.push({ id: Date.now() + i, tableName: table.number, cat, items, waiter, note, status: 'pending' });
+    items.forEach(n => { const same = old.items.find(x => x.name === n.name); same ? same.quantity += n.quantity : old.items.push(n); });
+    old.waiter = [...new Set([...old.waiter.split(', '), waiter])].join(', ');
+    old.note = [old.note, note].filter(Boolean).join('; ');
+  });
   save('kitchen_orders', list);
 }
 function status(table) {
@@ -52,7 +59,7 @@ const ticketsHtml = table => load('kitchen_orders').filter(k => k.tableName === 
 // Aşpaz "Hazırdır" basanda bildiriş və səs
 let seen;
 function notifyReady(waiter) {
-  const ready = load('kitchen_orders').filter(k => k.status === 'ready' && (!waiter || k.waiter === waiter));
+  const ready = load('kitchen_orders').filter(k => k.status === 'ready' && (!waiter || k.waiter.split(', ').includes(waiter)));
   const fresh = seen ? ready.filter(k => !seen.has(k.id)) : [];
   seen = new Set(ready.map(k => k.id));
   if (!fresh.length) return;
